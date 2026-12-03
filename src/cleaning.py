@@ -82,6 +82,24 @@ failed_times = original_time[
 print("\nREMAINING FAILED TIME VALUES")
 print(failed_times.value_counts().head(30))
 
+# Create processed data folder if it doesn't exist
+from pathlib import Path
+
+Path("data/processed").mkdir(parents=True, exist_ok=True)
+
+
+# Save cleaned datasets
+traffic_df.to_csv(
+    "data/processed/traffic_cleaned.csv",
+    index=False
+)
+
+lgu_df.to_csv(
+    "data/processed/lgu_cleaned.csv",
+    index=False
+)
+
+print("\nCLEANED DATASETS SAVED SUCCESSFULLY")
 
 # Verify standardized city names
 print("\nSTANDARDIZED TRAFFIC CITIES")

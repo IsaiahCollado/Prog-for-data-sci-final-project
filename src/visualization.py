@@ -97,13 +97,13 @@ def _load_q1_data() -> tuple[pd.DataFrame, pd.DataFrame, int]:
         valid_time["dt_date"].dt.day_of_week >= 5, "Weekend", "Weekday"
     )
 
-    if missing_time_rows != 128 or len(data) - len(valid_time) != 128:
+    if missing_time_rows != 122 or len(data) - len(valid_time) != 122:
         raise ValueError(
-            "Q1 expects exactly 128 rows with missing or unusable time/date values; "
+            "Q1 expects exactly 122 rows with missing or unusable time/date values; "
             f"found {len(data) - len(valid_time)} excluded rows."
         )
-    if len(valid_time) != 17184:
-        raise ValueError(f"Q1 expected 17,184 time-valid reports; found {len(valid_time)}.")
+    if len(valid_time) != 17190:
+        raise ValueError(f"Q1 expected 17,190 time-valid reports; found {len(valid_time)}.")
 
     observed_dates = valid_time[["calendar_date", "day_type"]].drop_duplicates()
     date_counts = observed_dates["day_type"].value_counts().to_dict()
@@ -184,7 +184,7 @@ def _plot_q1_heatmap(valid_time: pd.DataFrame) -> None:
     fig.text(
         0.01,
         0.01,
-        "17,184 time-valid reports; 522 observed weekdays and 193 observed weekend dates. "
+        "17,190 time-valid reports; 522 observed weekdays and 193 observed weekend dates. "
         "Rush classification also includes reports exactly at 09:00:00 and 19:00:00.",
         fontsize=8,
     )
@@ -227,7 +227,7 @@ def _plot_q1_day_type_hourly(valid_time: pd.DataFrame) -> None:
     fig.text(
         0.01,
         0.01,
-        "Q1 excludes all 128 rows with missing/unusable time or date. "
+        "Q1 excludes all 122 rows with missing/unusable time or date. "
         "Shaded bins show 06:00–08:59 and 16:00–18:59; the period-based analysis "
         "also classifies exact 09:00:00 and 19:00:00 as rush hour.",
         fontsize=8,

@@ -1,0 +1,41 @@
+City,incident_category,count,pct_within_city
+Caloocan,Active Collision,52,74.28571428571429
+Caloocan,Other / Non-Collision,6,8.571428571428571
+Caloocan,Stall / Mechanical Failure,12,17.142857142857142
+Makati,Active Collision,1753,72.11024269847799
+Makati,Other / Non-Collision,72,2.9617441382147263
+Makati,Stall / Mechanical Failure,606,24.92801316330728
+Malabon,Active Collision,3,75.0
+Malabon,Stall / Mechanical Failure,1,25.0
+Mandaluyong,Active Collision,2113,70.95366017461383
+Mandaluyong,Other / Non-Collision,79,2.6527871054398924
+Mandaluyong,Stall / Mechanical Failure,786,26.39355271994627
+Manila,Active Collision,241,68.07909604519774
+Manila,Other / Non-Collision,48,13.559322033898304
+Manila,Stall / Mechanical Failure,65,18.361581920903955
+Marikina,Active Collision,83,69.74789915966386
+Marikina,Other / Non-Collision,5,4.201680672268908
+Marikina,Stall / Mechanical Failure,31,26.05042016806723
+Navotas,Active Collision,2,66.66666666666666
+Navotas,Stall / Mechanical Failure,1,33.33333333333333
+Parañaque,Active Collision,85,76.57657657657657
+Parañaque,Other / Non-Collision,3,2.7027027027027026
+Parañaque,Stall / Mechanical Failure,23,20.72072072072072
+Pasay,Active Collision,328,73.70786516853933
+Pasay,Other / Non-Collision,36,8.089887640449438
+Pasay,Stall / Mechanical Failure,81,18.202247191011235
+Pasig,Active Collision,1267,73.53453279164248
+Pasig,Other / Non-Collision,43,2.4956471271038887
+Pasig,Stall / Mechanical Failure,413,23.969820081253626
+Quezon City,Active Collision,6626,75.94269340974212
+Quezon City,Other / Non-Collision,243,2.785100286532951
+Quezon City,Stall / Mechanical Failure,1856,21.27220630372493
+San Juan,Active Collision,88,72.72727272727273
+San Juan,Other / Non-Collision,5,4.132231404958678
+San Juan,Stall / Mechanical Failure,28,23.140495867768596
+Taguig,Active Collision,27,75.0
+Taguig,Stall / Mechanical Failure,9,25.0
+Unknown,Active Collision,114,60.962566844919785
+Unknown,Other / Non-Collision,21,11.229946524064172
+Unknown,Stall / Mechanical Failure,52,27.807486631016044
+Valenzuela,Active Collision,5,100.0

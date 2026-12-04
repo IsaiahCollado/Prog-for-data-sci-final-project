@@ -1,0 +1,3 @@
+test,chi2,p_value,dof,n_rows,dropped_missing_time_rows
+day_type_vs_period_type,16.29138438566266,5.431032596078256e-05,1,17184,128
+city_vs_period_type,30.59312584962577,0.0022716944232121735,12,17177,128

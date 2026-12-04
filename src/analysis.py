@@ -53,7 +53,7 @@ def load_integrated_data(path: Path = INPUT_PATH) -> pd.DataFrame:
 
 
 def analyze_rq1_temporal(df: pd.DataFrame, out_dir: Path) -> None:
-    # Drop rows with missing Time (128 rows) for rush-hour / time-of-day analysis
+    # Drop rows with missing or unusable time/date values before temporal analysis.
     valid_time = df.dropna(subset=["hour", "minute", "second", "dt_date"]).copy()
 
     unique_days = valid_time[["dt_date", "day_type"]].drop_duplicates()

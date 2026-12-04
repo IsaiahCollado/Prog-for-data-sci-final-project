@@ -57,7 +57,13 @@ time_corrections = {
     "6:58 AM M": "6:58 AM",
     "7:50 AM M": "7:50 AM",
     "9:18 AM M": "9:18 AM",
-    "1:15 PM M": "1:15 PM"
+    "1:15 PM M": "1:15 PM",
+    "6:20 M": "6:20 AM",
+    "7:21M": "7:21 AM",
+    "7:57M": "7:57 AM",
+    "8:26M": "8:26 AM",
+    "12:04 PA": "12:04 PM",
+    "22:55 PM": "22:55"
 }
 
 traffic_df["Time"] = traffic_df["Time"].replace(time_corrections)

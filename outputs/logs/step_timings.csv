@@ -1,0 +1,8 @@
+step,seconds
+acquisition,2.82
+cleaning,1.72
+preprocessing,1.78
+integration,1.36
+validation,1.27
+analysis,6.68
+visualization,11.85

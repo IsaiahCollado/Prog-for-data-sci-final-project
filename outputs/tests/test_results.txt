@@ -1,0 +1,15 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /home/claude/proj/extracted/Prog-for-data-sci-final-project-main
+plugins: anyio-4.15.1, platformdirs-4.13.5
+collected 34 items
+
+tests/test_acquisition.py .......                                        [ 20%]
+tests/test_analysis.py .                                                 [ 23%]
+tests/test_cleaning.py ..                                                [ 29%]
+tests/test_integration.py ....                                           [ 41%]
+tests/test_validation.py ...............                                 [ 85%]
+tests/test_visualization.py .....                                        [100%]
+
+- generated xml file: /home/claude/proj/extracted/Prog-for-data-sci-final-project-main/outputs/tests/junit.xml -
+============================== 34 passed in 2.39s ==============================

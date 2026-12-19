@@ -26,7 +26,11 @@ This project analyzes MMDA traffic incident alerts alongside Metro Manila LGU de
 
 ## Repository
 
-The GitHub URL configured for this checkout is <https://github.com/IsaiahCollado/Prog-for-data-sci-final-project>. The group-provided project details listed <https://github.com/IsaiahCollado/Programming-for-Data-Science-Final-Project> and commit `9cfa90b`; confirm which repository is the submission destination. The final ZIP must match the final commit actually submitted.
+Repository: <https://github.com/IsaiahCollado/Prog-for-data-sci-final-project>
+
+Final commit: 65e07587c2128f5bf1f1cb0767181ef8e874834c
+
+The submitted ZIP is a snapshot of that repository at the final commit.
 
 The repository does not need to be public, but the instructor must be granted access.
 
@@ -42,8 +46,8 @@ The repository does not need to be public, but the instructor must be granted ac
 │   ├── traffic_lgu_analysis.ipynb
 │   └── traffic_lgu_analysis.html
 ├── outputs/
-│   ├── figures/
-│   │   └── appendix/
+│   ├── figures/  (appendix/ inside)
+│   ├── logs/  performance/  tests/
 │   └── tables/
 ├── requirements.txt
 ├── src/
@@ -54,10 +58,22 @@ The repository does not need to be public, but the instructor must be granted ac
 │   ├── validation.py
 │   ├── analysis.py
 │   ├── visualization.py
+│   ├── logging_config.py
+│   ├── benchmark.py
 │   └── run_pipeline.py
-└── tests/
-    ├── test_analysis.py
-    └── test_cleaning.py
+├── tests/
+│   ├── conftest.py
+│   ├── test_acquisition.py
+│   ├── test_analysis.py
+│   ├── test_cleaning.py
+│   ├── test_integration.py
+│   ├── test_validation.py
+│   └── test_visualization.py
+├── slides/
+│   └── Group4_Presentation_Slides.pdf
+├── report/
+├── REPRODUCTION.md  CONTRIBUTIONS.md
+└── ASSISTANCE_DISCLOSURE.md  (debugging example and performance note are in this README)
 ```
 
 ## Data sources and responsible use
@@ -68,7 +84,7 @@ The repository does not need to be public, but the instructor must be granted ac
 - **Provider/compilation:** Compiled by Kaggle user `esparko` from MMDA traffic incident alerts posted on Twitter/X.
 - **Source:** [MMDA Traffic Incident Data on Kaggle](https://www.kaggle.com/datasets/esparko/mmda-traffic-incident-data)
 - **Coverage:** 2018–2020.
-- **License/terms supplied by the group:** Open Data Commons Public Domain Dedication and License (PDDL) / Open Database License (ODbL), for academic, research, and non-commercial analysis. Confirm the applicable license and redistribution terms at the source before submission.
+- **License/terms supplied by the group:** Open Data Commons Public Domain Dedication and License (PDDL) / Open Database License (ODbL), for academic, research, and non-commercial analysis.
 - **Relevant fields:** `Date`, `Time`, `City`, `Location`, `Direction`, `Type`, and `Involved`.
 
 ### Metro Manila LGU statistics
@@ -76,10 +92,10 @@ The repository does not need to be public, but the instructor must be granted ac
 - **File:** `data/raw/metro_manila_local_government.csv`
 - **Source:** Metro Manila administrative table on [Wikipedia](https://en.wikipedia.org/wiki/Metro_Manila), citing Philippine Statistics Authority (PSA) census figures and LGU administrative records.
 - **Coverage:** 2024 population data.
-- **License/terms supplied by the group:** Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) and GNU Free Documentation License (GFDL). Confirm attribution and terms for the specific material reused.
+- **License/terms supplied by the group:** Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) and GNU Free Documentation License (GFDL).
 - **Relevant fields:** `City or municipality`, `Population (2024)`, `Area (km2)`, and `Density (per km2)`.
 
-The actual retrieval/access dates and source-file version dates have not yet been recorded. Add them before submission. The traffic CSV includes a `Source` URL per record and original post text; the processed datasets drop the `Tweet` column. Confirm whether the raw snapshots may be redistributed. If not, replace them in the ZIP with exact instructions for the instructor to access the data.
+Both datasets were obtained on 2026-10-02 (from a group member's recollection; source-file version dates were not recorded, see Limitations); the first repository addition of the raw files is dated 2026-12-03. The traffic CSV includes a `Source` URL per record and original post text; the processed datasets drop the `Tweet` column. The raw snapshots are included so the pipeline can be rerun; `DATA.md` explains how to download the same files from their sources.
 
 ### Data dictionary
 
@@ -137,13 +153,18 @@ python -m pip install -r requirements.txt
 
 The first command should report `Python 3.12.6`.
 
+Setup tips for Windows:
+
+- Unzip to a short folder path such as `C:\DSA4153`. Long folder paths can make `pip install` fail with a "long path" error.
+- If PowerShell blocks the activation script, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` and then activate again. This only affects the current window.
+
 Run the full pipeline from the repository root:
 
 ```powershell
 python src\run_pipeline.py
 ```
 
-The pipeline runs cleaning, preprocessing, integration, validation, analysis, and visualization. It reads the CSVs in `data\raw\` and regenerates final datasets, summary tables, and figures in `data\processed\` and `outputs\`.
+The pipeline runs acquisition (input checks), cleaning, preprocessing, integration, validation, analysis, and visualization. Each step logs to the screen; the combined log is saved to `outputs/logs/pipeline.log` and step run times to `outputs/logs/step_timings.csv`. It reads the CSVs in `data\raw\` and regenerates final datasets, summary tables, and figures in `data\processed\` and `outputs\`.
 
 Individual scripts can also be run from the project root:
 
@@ -163,7 +184,9 @@ Run automated tests:
 python -m pytest -q
 ```
 
-The tests cover cleaning output and multi-vehicle incident analysis. The current suite passes **2 tests** in the recorded environment.
+The tests cover cleaning, multi-vehicle incident analysis, the data loaders, every validation rule (each on good and on invalid input), the merge, and the figure checks. The current suite passes **34 tests**; the saved run is in `outputs/tests/test_results.txt`.
+
+Run the efficiency measurement with `python src\benchmark.py` (results in `outputs/performance/benchmark.csv`).
 
 The executed exploratory notebook is `notebooks\traffic_lgu_analysis.ipynb`; its HTML export is `notebooks\traffic_lgu_analysis.html`. To rerun and re-export it:
 
@@ -213,3 +236,78 @@ Primary figures are saved in `outputs/figures/`; supplementary figures are in `o
 | `appendix/q3_stall_hour_vehicle_heatmap.png` | Appendix | Stall-report vehicle mentions by hour and vehicle group. |
 
 Q1 excludes the 122 rows with missing/unusable time. Rush periods are 06:00:00–09:00:00 and 16:00:00–19:00:00; records exactly at 09:00:00 and 19:00:00 are included. Q2 uses 2024 population as the denominator for 2018–2020 incidents, so the resulting rates are not time-matched population rates.
+
+
+## Results and verification
+
+- **Test results:** `outputs/tests/test_results.txt` and `outputs/tests/junit.xml` (34 passed).
+- **Reproduction record:** `REPRODUCTION.md` (a Linux container run, a run by Carlos Gabriel D. Roman, and a run by Jeremiah Daniel C. Padilla on a second machine).
+- **Technical report:** `report/Technical_Report_Metro_Mobility.pdf`. **Slides:** `slides/Group4_Presentation_Slides.pdf`.
+- **Contributions and assistance:** `CONTRIBUTIONS.md`, `ASSISTANCE_DISCLOSURE.md`.
+- **Debugging example and performance note:** below.
+
+### Debugging example: figures that assumed exactly 14 matched LGUs
+
+#### Symptom
+In Long Test 4 the `Makati` row was deleted from `data/raw/metro_manila_local_government.csv`
+and `python src/run_pipeline.py` was run. Cleaning, preprocessing, integration and analysis all
+finished (2,618 traffic rows were now unmatched), but the last step failed:
+
+```
+ValueError: Q2 figures require the 14 matched LGUs in the existing summary tables.
+subprocess.CalledProcessError: Command '[... 'src/visualization.py']' returned non-zero exit status 1.
+```
+
+#### Cause
+`src/visualization.py` compared the data with numbers copied from the first successful run:
+122 excluded rows, 17,190 time-valid reports, 522 weekday and 193 weekend dates, 14 LGUs and
+17,312 reports. Any legitimate change in the input made the check fail, and it failed only
+at the end of the pipeline, after every earlier step had already accepted the bad input.
+
+#### Fix
+1. Checks that compare against fixed numbers were replaced by consistency checks derived from
+   the data itself (`n_cities = len(cities)` must equal the `n_cities` in the correlation table;
+   the Q3 composition must sum to `len(data)`; both day types must exist).
+2. Figure footnotes and titles that printed those numbers now print the computed values.
+3. `src/validation.py` now stops bad input early with `DataValidationError`
+   (population must add up to the `Total` row, at most 5% of traffic rows may be unmatched).
+4. Regression tests: `tests/test_visualization.py` runs the Q2 figure with 13, 14 and 15 cities
+   and checks that inconsistent city counts and report counts are still rejected.
+
+#### Result
+With the same `Makati` row removed, the fixed pipeline now stops at the validation step with a
+clear message instead of crashing in visualization:
+
+```
+Step 'validation' failed.
+acquisition.DataValidationError: LGU populations do not add up to the Total row (gap 2.21%)
+```
+
+With unmodified data all outputs match the original submission (only one Pearson p-value
+differs in its last digits because of floating-point differences between platforms).
+
+### Performance note
+
+Measured by `python src/benchmark.py` (20 repeats after one warm-up, 17,312 traffic rows,
+17 LGU rows). Raw numbers: `outputs/performance/benchmark.csv`.
+
+| Function | mean (ms) | median (ms) | min (ms) | max (ms) |
+|---|---:|---:|---:|---:|
+| `merge_data` (`pd.merge`, `validate="m:1"`) | 9.04 | 9.01 | 8.45 | 10.24 |
+| `merge_with_map` (`Series.map` per LGU column) | 9.84 | 8.71 | 7.42 | 12.86 |
+
+The two approaches are within normal timing noise of each other, so the project keeps
+`merge_data`: it is as fast and also enforces the many-to-one check and the row-count check.
+Per-step times of a full run are saved in `outputs/logs/step_timings.csv`; the whole pipeline
+takes about 10 seconds, of which about 5.6 seconds is figure rendering. Merging is therefore
+not a bottleneck and was not optimized further.
+
+Timings depend on the machine; the values above come from one run on a Linux container with Python 3.13.
+
+## Limitations
+
+- The access date (2026-10-02) is from a member's recollection, and source-file version dates were not recorded.
+- Q2 divides 2018–2020 incident counts by 2024 population, so the rates are not time-matched.
+- 187 traffic rows with unknown city and 122 rows with unusable time cannot be used in some analyses.
+- Incident-type and vehicle groups are keyword-based and one report can fall in several vehicle groups.
+- Results describe reported incidents on MMDA channels and do not establish causes or actual risk.

@@ -6,7 +6,7 @@
 
 The RQ1 city-versus-period chi-square is based on 17,183 rows and 13 city categories, despite the 187 unmatched traffic rows. The test does not exclude all unmatched rows: it removes cities with fewer than five time-valid rows, not rows based on LGU matching.
 
-The code at `src/analysis.py:112-115` computes:
+The code at `src/analysis.py:126-129` computes:
 
 ```python
 active_cities = valid_time["City"].value_counts()
@@ -28,7 +28,7 @@ The 17,190 time-valid rows first pass the RQ1 table; 17,183 remain in the city t
 - Navotas: 3 valid-time rows
 - Combined dropped: 7 rows
 
-This result follows `src/analysis.py:112-115`; Malabon and Navotas counts also appear in `outputs/tables/rq1_city_time_day_summary.csv` and RQ3 city tables.
+This result follows `src/analysis.py:126-129`; Malabon and Navotas counts also appear in `outputs/tables/rq1_city_time_day_summary.csv` and RQ3 city tables.
 
 The city test has dof 12 because the contingency table has 13 retained city categories (including `Unknown`) and 2 period categories:
 
@@ -36,10 +36,10 @@ The city test has dof 12 because the contingency table has 13 retained city cate
 
 This is reported by `outputs/tables/rq1_chi2_tests.csv`.
 
-RQ2 uses 14 cities because `src/analysis.py:141-159` filters to rows with `LGU_Matched` and nonmissing population/density, then groups by `City`. This is not the same population of cities used by RQ1:
+RQ2 uses 14 cities because `src/analysis.py:153-177` filters to rows with `LGU_Matched` and nonmissing population/density, then groups by `City`. This is not the same population of cities used by RQ1:
 
-- RQ2 explicitly excludes the 187 `Unknown` city rows through the `LGU_Matched` filter (`src/analysis.py:141`).
-- RQ2 excludes Las Piñas, Muntinlupa, and Pateros because they have no traffic records (`src/analysis.py:141`, `README.md:162-166`).
+- RQ2 explicitly excludes the 187 `Unknown` city rows through the `LGU_Matched` filter (`src/analysis.py:153`).
+- RQ2 excludes Las Piñas, Muntinlupa, and Pateros because they have no traffic records (`src/analysis.py:153`, `README.md:162-166`).
 - RQ2 retains 14 named LGUs with matched records.
 
 The RQ2 city count is reported by `outputs/tables/rq2_correlation_summary.csv`: `n_cities=14` for all four metrics.
@@ -68,7 +68,7 @@ The RQ2 city count is reported by `outputs/tables/rq2_correlation_summary.csv`: 
 
 The list and populations are recorded in `data/processed/lgu_final.csv:2-18`.
 
-The LGU table is not 18 LGUs in `lgu_final.csv`: that file has 17 data rows. The README describes the raw LGU file as 18 rows including the aggregate `Total` at `README.md:158-166`; `src/cleaning.py:30-33` removes the row where `City or municipality == "Total"`.
+The LGU table is not 18 LGUs in `lgu_final.csv`: that file has 17 data rows. The README describes the raw LGU file as 18 rows including the aggregate `Total` at `README.md:158-166`; `src/cleaning.py:59-65` removes the row where `City or municipality == "Total"`.
 
 The LGUs present in `lgu_final.csv` but absent from the traffic-city set are:
 
@@ -76,16 +76,16 @@ The LGUs present in `lgu_final.csv` but absent from the traffic-city set are:
 - Muntinlupa
 - Pateros
 
-That absence is stated in `src/analysis.py:141` as “Las Piñas, Muntinlupa, Pateros have 0 records” and is consistent with the integration merge logic in `src/integration.py:60-79`.
+That absence is stated in `src/analysis.py:153` as “Las Piñas, Muntinlupa, Pateros have 0 records” and is consistent with the integration merge logic in `src/integration.py:69-95`.
 
-The traffic side contains `Unknown` as a nonmatching city. `data/processed/traffic_final.csv` has 187 rows with `City == "Unknown"` after preprocessing: `src/preprocess.py:50-57` fills missing city labels with `Unknown`, and `src/integration.py:62-79` compares traffic cities against LGU cities.
+The traffic side contains `Unknown` as a nonmatching city. `data/processed/traffic_final.csv` has 187 rows with `City == "Unknown"` after preprocessing: `src/preprocess.py:68-75` fills missing city labels with `Unknown`, and `src/integration.py:78-94` compares traffic cities against LGU cities.
 
 The exact no-match set therefore is:
 
 - LGUs without traffic: Las Piñas, Muntinlupa, Pateros
 - Traffic city with no LGU match: `Unknown`
 
-There is no duplicate city in `lgu_final.csv`: `src/integration.py:42` validates the LGU key as many-to-one, and `src/integration.py:59` prints duplicate city counts. The aggregate `Total` row is removed before `lgu_final.csv` is written by `src/cleaning.py:30-33`.
+There is no duplicate city in `lgu_final.csv`: `src/integration.py:86` validates the LGU key as many-to-one, and `src/integration.py:65` logs duplicate city counts. The aggregate `Total` row is removed before `lgu_final.csv` is written by `src/cleaning.py:59-65`.
 
 ## 3. Population implied by RQ2 rates
 
@@ -134,7 +134,7 @@ The 2018–2020 calendar has:
 - 2020: 366 days
 - Total: 1,096 calendar days
 
-RQ1 records 522 observed weekday dates and 193 observed weekend dates, as stated in `src/visualization.py:111-112` and used in `src/visualization.py:121-122` and `src/visualization.py:162-163`.
+RQ1 records 522 observed weekday dates and 193 observed weekend dates. `src/visualization.py:118-119` now derives these counts from the data and checks that both day types exist, instead of comparing them with fixed numbers, and the figure footnotes print the derived counts.
 
 `522 + 193 = 715 observed dates`.
 
@@ -146,9 +146,9 @@ The gap represents 34.76277372262774 percent of the 1,096-day stated coverage:
 
 `381 / 1096 * 100 = 34.76277372262774`
 
-It should not be assumed that these 381 days are all absent from the source; the RQ1 code counts only dates that occur among rows remaining after dropping missing/unusable time. `src/analysis.py:52-57` removes unusable time/date rows before computing unique dates.
+It should not be assumed that these 381 days are all absent from the source; the RQ1 code counts only dates that occur among rows remaining after dropping missing/unusable time. `src/analysis.py:58-69` removes unusable time/date rows before computing unique dates.
 
-Missing dates are not assigned synthetic exposure. `src/analysis.py:52-57` defines `n_weekday_days` and `n_weekend_days` from distinct dates in the valid-time subset. `src/analysis.py:59-68` uses those observed counts as `window_days` and multiplies by 18 exposure hours for off-peak or 6 exposure hours for rush hour:
+Missing dates are not assigned synthetic exposure. `src/analysis.py:58-69` defines `n_weekday_days` and `n_weekend_days` from distinct dates in the valid-time subset. `src/analysis.py:71-82` uses those observed counts as `window_days` and multiplies by 18 exposure hours for off-peak or 6 exposure hours for rush hour:
 
 - Weekday exposure: 522 observed weekdays
 - Weekend exposure: 193 observed weekend dates
@@ -162,13 +162,13 @@ The resulting exposure totals are therefore:
 - Weekend off-peak: `193 * 18 = 3474`
 - Weekend rush: `193 * 6 = 1158`
 
-These values appear in `outputs/tables/rq1_city_time_day_summary.csv` and are summed in `src/analysis.py:59-68`.
+These values appear in `outputs/tables/rq1_city_time_day_summary.csv` and are summed in `src/analysis.py:71-82`.
 
 ## 5. RQ1 rush versus off-peak rates and effect sizes
 
 ### Rush-hour window
 
-The exact code at `src/analysis.py:13-19` and `src/analysis.py:32-49` defines:
+The exact code at `src/analysis.py:9-19` and `src/analysis.py:38-55` defines:
 
 - Rush window: 06:00:00 through 09:00:00
 - Rush window: 16:00:00 through 19:00:00
@@ -210,18 +210,18 @@ City versus period:
 - n: 17,183
 - Cramer's V: `sqrt(30.738694007970402 / (17183 * 1)) = 0.04229540723115633`
 
-The city-versus-period minimum dimension is 1 because the table has 13 city categories and 2 period categories. Source: `outputs/tables/rq1_chi2_tests.csv` and `src/analysis.py:112-119`.
+The city-versus-period minimum dimension is 1 because the table has 13 city categories and 2 period categories. Source: `outputs/tables/rq1_chi2_tests.csv` and `src/analysis.py:126-133`.
 
 ## 6. RQ3: incident and vehicle counts
 
-The RQ3 vehicle table counts exploded vehicle mentions, not unique incidents. `src/analysis.py:220-225` applies `extract_vehicle_categories()` to `Involved`, then:
+The RQ3 vehicle table counts exploded vehicle mentions, not unique incidents. `src/analysis.py:250-254` applies `extract_vehicle_categories()` to `Involved`, then:
 
 ```python
 exploded = work.explode("vehicle_categories", ignore_index=True)
 veh_ct = pd.crosstab(exploded["vehicle_categories"], exploded["incident_category"])
 ```
 
-The statistical test uses `n_obs = ct_sc.to_numpy().sum()` at `src/analysis.py:230-232`. The resulting n is 26,976 in `outputs/tables/rq3_stall_vs_collision_chi2.csv`.
+The statistical test uses `n_obs = ct_sc.to_numpy().sum()` at `src/analysis.py:260-262`. The resulting n is 26,976 in `outputs/tables/rq3_stall_vs_collision_chi2.csv`.
 
 The overall incident categories are in `outputs/tables/rq3_overall_proportions.csv`:
 
@@ -234,7 +234,7 @@ The RQ3 vehicle/incident cross-tab is in `outputs/tables/rq3_vehicle_by_category
 
 ### Incident keyword rules
 
-At `src/analysis.py:181-187`:
+At `src/analysis.py:202-212`:
 
 1. Convert `Type` to uppercase.
 2. If it contains `STALL`, classify as `Stall / Mechanical Failure`.
@@ -243,7 +243,7 @@ At `src/analysis.py:181-187`:
 
 ### Vehicle keyword rules
 
-At `src/analysis.py:190-210`:
+At `src/analysis.py:215-239`:
 
 1. `Unknown`, blank, `NAN`, or `NONE` becomes `Unknown`.
 2. Motorcycle when the value contains `MC` or `MOTORCYCLE`.
@@ -507,7 +507,7 @@ Unknown,67,352,13
 11. RQ1’s day-period phi is 0.030804996922914926; RQ1’s city-period Cramer’s V is 0.04229540723115633. These are small coefficients under the assumptions and grouping used.
 12. RQ3 overall counts total 17,312 incidents; the vehicle cross-tab contains 26,976 mentions in the stall-versus-collision test and is not an incident count.
 13. RQ3 Cramer's V = 0.26845824907165194 for the chi-square table, but the reported p-value is `0.0`, likely table/underflow display rather than an exact zero in a probability sense.
-14. One incident can receive multiple vehicle categories, as demonstrated by `src/analysis.py:220-225` and the test in `tests/test_analysis.py:26-32`.
+14. One incident can receive multiple vehicle categories, as demonstrated by `src/analysis.py:250-254` and the test in `tests/test_analysis.py:26-32`.
 15. The test `tests/test_analysis.py` expects the vehicle cross-tab for six synthetic incidents to total 7 mentions, confirming that table counts are multi-mention.
 16. RQ3 incident classification is keyword-based and order-dependent: `STALL` is checked before active-collision keywords.
 17. `MC` is a substring token in the motorcycle rule, so matching may be broad and can overlap other text patterns.

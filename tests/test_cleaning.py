@@ -93,3 +93,28 @@ def test_cleaning_script_writes_standardized_outputs(tmp_path: Path) -> None:
     assert cleaned_traffic.loc[0, "Time"] == "06:58:00"
     assert pd.isna(cleaned_traffic.loc[1, "Time"])
     assert cleaned_lgu["City or municipality"].tolist() == ["Manila"]
+
+
+def test_clean_traffic_unit_maps_cities_and_parses_times() -> None:
+    import sys
+    sys.path.insert(0, str(PROJECT_ROOT / "src"))
+    from cleaning import clean_traffic, clean_lgu, count_failed_times
+
+    raw = pd.DataFrame(
+        {
+            "Date": ["2018-08-20", "bad date"],
+            "Time": ["12:04 PA", "garbage"],
+            "City": [" makati city ", "PASIG CITY"],
+            "Tweet": ["a", "b"],
+        }
+    )
+    cleaned = clean_traffic(raw)
+    assert "Tweet" not in cleaned.columns
+    assert cleaned["City"].tolist() == ["Makati", "Pasig"]
+    assert pd.isna(cleaned.loc[1, "Date"])
+    assert str(cleaned.loc[0, "Time"]) == "12:04:00"
+    failed = count_failed_times(raw["Time"].replace({"12:04 PA": "12:04 PM"}), cleaned["Time"])
+    assert failed.tolist() == ["garbage"]
+
+    lgu = pd.DataFrame({"City or municipality": ["Total", " pasig "]})
+    assert clean_lgu(lgu)["City or municipality"].tolist() == ["Pasig"]

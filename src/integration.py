@@ -5,8 +5,14 @@ using the city name as the common key, checks for unmatched cities and missing
 LGU information, and saves the integrated dataset for analysis.
 """
 
+import logging
 from pathlib import Path
+
 import pandas as pd
+
+from logging_config import configure_logging
+
+logger = logging.getLogger(__name__)
 
 # paths relative to the project root, so the script works from any folder
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,18 +37,21 @@ LGU_RENAME = {
 }
 
 
-def load_data():
+def load_data() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Read the final cleaned traffic and LGU files and log their shapes."""
     traffic_df = pd.read_csv(TRAFFIC_PATH)
     lgu_df = pd.read_csv(LGU_PATH)
 
-    print("STEP 1: LOADED DATASETS")
-    print("Traffic:", traffic_df.shape)
-    print("LGU    :", lgu_df.shape)
+    logger.info("Step 1: loaded datasets")
+    logger.info("Traffic %s | LGU %s", traffic_df.shape, lgu_df.shape)
     return traffic_df, lgu_df
 
 
-def check_keys(traffic_df, lgu_df):
-    print("\nSTEP 2: CITY NAME CHECK BEFORE MERGING")
+def check_keys(
+    traffic_df: pd.DataFrame, lgu_df: pd.DataFrame
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Strip spaces from both key columns and log unmatched or duplicate cities."""
+    logger.info("Step 2: city name check before merging")
 
     # cleanup of the key (no effect if names are already clean)
     traffic_df[TRAFFIC_KEY] = traffic_df[TRAFFIC_KEY].astype("string").str.strip()
@@ -51,14 +60,20 @@ def check_keys(traffic_df, lgu_df):
     traffic_cities = set(traffic_df[TRAFFIC_KEY].dropna().unique())
     lgu_cities = set(lgu_df[LGU_KEY].dropna().unique())
 
-    print("Traffic cities not found in LGU:", sorted(traffic_cities - lgu_cities))
-    print("LGU cities with no traffic records:", sorted(lgu_cities - traffic_cities))
-    print("Duplicate cities in LGU:", int(lgu_df[LGU_KEY].duplicated().sum()))
+    logger.info("Traffic cities not found in LGU: %s", sorted(traffic_cities - lgu_cities))
+    logger.info("LGU cities with no traffic records: %s", sorted(lgu_cities - traffic_cities))
+    logger.info("Duplicate cities in LGU: %d", int(lgu_df[LGU_KEY].duplicated().sum()))
     return traffic_df, lgu_df
 
 
-def merge_data(traffic_df, lgu_df):
-    print("\nSTEP 3: MERGING")
+def merge_data(traffic_df: pd.DataFrame, lgu_df: pd.DataFrame) -> pd.DataFrame:
+    """Left-join the LGU table onto the traffic table by city name.
+
+    ``validate="m:1"`` raises if the LGU table has a duplicate city, and
+    ``indicator=True`` is turned into a boolean ``LGU_Matched`` column. An
+    ``AssertionError`` is raised if the merge changes the traffic row count.
+    """
+    logger.info("Step 3: merging")
 
     lgu_df = lgu_df.rename(columns=LGU_RENAME)
 
@@ -81,35 +96,37 @@ def merge_data(traffic_df, lgu_df):
 
     assert len(merged_df) == len(traffic_df), "Row count changed after merge!"
 
-    print("Rows before merge:", len(traffic_df))
-    print("Rows after merge :", len(merged_df))
-    print("Columns after merge:", merged_df.shape[1])
+    logger.info("Rows before merge: %d", len(traffic_df))
+    logger.info("Rows after merge : %d", len(merged_df))
+    logger.info("Columns after merge: %d", merged_df.shape[1])
     return merged_df
 
 
-def check_merge(merged_df):
-    print("\nSTEP 4: POST MERGE CHECKS")
+def check_merge(merged_df: pd.DataFrame) -> None:
+    """Log how many traffic rows found no LGU match and the missing LGU values."""
+    logger.info("Step 4: post merge checks")
 
     unmatched = merged_df[~merged_df["LGU_Matched"]]
-    print("Traffic rows without LGU data:", len(unmatched))
+    logger.info("Traffic rows without LGU data: %d", len(unmatched))
     if len(unmatched) > 0:
-        print("Cities affected:")
-        print(unmatched[TRAFFIC_KEY].value_counts(dropna=False).to_string())
+        logger.info("Cities affected:\n%s", unmatched[TRAFFIC_KEY].value_counts(dropna=False).to_string())
 
     lgu_cols = list(LGU_RENAME.values())
-    print("\nMissing values in LGU columns after merge:")
-    print(merged_df[lgu_cols].isnull().sum().to_string())
+    logger.info("Missing values in LGU columns after merge:\n%s", merged_df[lgu_cols].isnull().sum().to_string())
 
 
-def save_data(merged_df):
-    print("\nSTEP 5: SAVING")
+def save_data(merged_df: pd.DataFrame) -> None:
+    """Write the integrated dataset to ``data/processed/integrated_dataset.csv``."""
+    logger.info("Step 5: saving")
     PROCESSED.mkdir(parents=True, exist_ok=True)
     merged_df.to_csv(OUTPUT_PATH, index=False)
-    print("Saved:", OUTPUT_PATH.relative_to(ROOT))
-    print("Final shape:", merged_df.shape)
+    logger.info("Saved: %s", OUTPUT_PATH.relative_to(ROOT))
+    logger.info("Final shape: %s", merged_df.shape)
 
 
-def main():
+def main() -> None:
+    """Run load, key check, merge, post-merge check and save in order."""
+    configure_logging()
     traffic_df, lgu_df = load_data()
     traffic_df, lgu_df = check_keys(traffic_df, lgu_df)
     merged_df = merge_data(traffic_df, lgu_df)

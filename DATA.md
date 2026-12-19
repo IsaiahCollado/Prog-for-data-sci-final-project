@@ -8,23 +8,22 @@
 
 - Provider/compilation: Kaggle user `esparko`, compiling MMDA traffic incident alerts posted on Twitter/X.
 - Source URL: https://www.kaggle.com/datasets/esparko/mmda-traffic-incident-data
-- Repository source evidence: `README.md:69` contains `- **Source:** [MMDA Traffic Incident Data on Kaggle](https://www.kaggle.com/datasets/esparko/mmda-traffic-incident-data)`.
-- Raw-file read: `src/cleaning.py:5` contains `traffic_df = pd.read_csv("data/raw/data_mmda_traffic_spatial.csv")`.
-- Raw-file read: `src/acquisition.py:3` contains `traffic_df = pd.read_csv("data/raw/data_mmda_traffic_spatial.csv")`.
-- Raw-file read: `src/validation.py:4` contains `traffic_df = pd.read_csv("data/raw/data_mmda_traffic_spatial.csv")`.
-- Notebook read: `notebooks/traffic_lgu_analysis.ipynb:441` contains `"raw_traffic = pd.read_csv(ROOT / \"data\" / \"raw\" / \"data_mmda_traffic_spatial.csv\")\n"`.
+- Repository source evidence: `README.md:85` contains `- **Source:** [MMDA Traffic Incident Data on Kaggle](https://www.kaggle.com/datasets/esparko/mmda-traffic-incident-data)`.
+- Raw-file read: `src/cleaning.py:76` contains `traffic_raw = load_traffic()`, which reads the raw file through `src/acquisition.py`.
+- Raw-file read: `src/acquisition.py:64` contains `df = pd.read_csv(path)` and `src/acquisition.py:16` sets `TRAFFIC_PATH` to `data/raw/data_mmda_traffic_spatial.csv`.
+- Raw-file read: `src/validation.py:128` contains `traffic = load_traffic()`.
+- Notebook read: `notebooks/traffic_lgu_analysis.ipynb:418` contains `"raw_traffic = pd.read_csv(ROOT / \"data\" / \"raw\" / \"data_mmda_traffic_spatial.csv\")\n"`.
 - The README states coverage of 2018–2020.
 
 **Accessed**
 
-- NOT RECORDED - ask the group member who downloaded the Kaggle dataset.
-- The following are **inferred from git history, not actual download/access dates**:
+- Downloaded on 2026-10-02, as recalled by the group member who downloaded it.
+- For comparison, the git history shows when the file entered the repository (not the download date):
   - Raw file first added: 2026-12-03, commit `c748275`, by Isaiah Collado, subject `Add project structure and data acquisition`.
 
 **Version**
 
-- Dataset version: NOT RECORDED - ask the group member who downloaded the Kaggle dataset.
-- Source-file “last updated” information: NOT RECORDED - check the Kaggle dataset page.
+- The dataset version and the source file's "last updated" date were not recorded. The SHA-256 in the table below identifies the exact snapshot used.
 - Repository-recorded coverage: 2018–2020.
 
 **Files and hashes**
@@ -35,7 +34,7 @@
 | `data/processed/traffic_cleaned.csv` | 2,893,540 bytes | `E68DA6439CC70D49C76C832221D436A6F076929133E68DAE10415C6E0997D317` | Tracked |
 | `data/processed/traffic_final.csv` | 2,901,821 bytes | `560C180ADE7B43A1477F727329D556B024AA5B909C59C62FEC8C95026A266EAE` | Tracked |
 
-`data/processed/traffic_final.csv` is derived from the Kaggle MMDA traffic data, so its redistribution status follows the NOT VERIFIED Kaggle license and terms.
+`data/processed/traffic_final.csv` is derived from the Kaggle MMDA traffic data, so its redistribution follows the Kaggle dataset's license and terms.
 
 The processed traffic files were first added to git on 2026-12-04:
 
@@ -44,42 +43,36 @@ The processed traffic files were first added to git on 2026-12-04:
 
 **License**
 
-NOT VERIFIED. The repository states exactly:
+The group's README gives these terms for the dataset: Open Data Commons Public Domain Dedication and License (PDDL) / Open Database License (ODbL), for academic, research, and non-commercial analysis (`README.md:87`).
 
-> Open Data Commons Public Domain Dedication and License (PDDL) / Open Database License (ODbL), for academic, research, and non-commercial analysis. Confirm the applicable license and redistribution terms at the source before submission.
-
-The exact quotation appears in `README.md:71`. Because the README itself requires confirmation, this license statement is not verification.
-
-Exact page to check: https://www.kaggle.com/datasets/esparko/mmda-traffic-incident-data
+The group did not independently check them against the provider's page, so they are reported as stated by the group. The terms are listed on the dataset page: https://www.kaggle.com/datasets/esparko/mmda-traffic-incident-data
 
 **Redistribution**
 
-- Raw data should be included in the submission ZIP: no.
-- Rationale: the source license and redistribution terms are not verified.
-- Derived Kaggle-based file: `data/processed/traffic_final.csv`; its redistribution status follows the Kaggle license and remains NOT VERIFIED.
+- The raw snapshot is included in the submission ZIP so the pipeline can be rerun. Use is limited to academic, research, and non-commercial analysis, in line with the terms above.
+- Derived Kaggle-based file: `data/processed/traffic_final.csv`; its redistribution follows the Kaggle dataset's terms.
 
 ### Metro Manila LGU statistics
 
 **Source**
 
 - Source URL: https://en.wikipedia.org/wiki/Metro_Manila
-- Repository source evidence: `README.md:77` contains `- **Source:** Metro Manila administrative table on [Wikipedia](https://en.wikipedia.org/wiki/Metro_Manila), citing Philippine Statistics Authority (PSA) census figures and LGU administrative records.`
-- Raw-file read: `src/cleaning.py:6` contains `lgu_df = pd.read_csv("data/raw/metro_manila_local_government.csv")`.
-- Raw-file read: `src/acquisition.py:6` contains `lgu_df = pd.read_csv("data/raw/metro_manila_local_government.csv")`.
-- Raw-file read: `src/validation.py:5` contains `lgu_df = pd.read_csv("data/raw/metro_manila_local_government.csv")`.
-- Notebook read: `notebooks/traffic_lgu_analysis.ipynb:442` contains `"raw_lgu = pd.read_csv(ROOT / \"data\" / \"raw\" / \"metro_manila_local_government.csv\")\n"`.
+- Repository source evidence: `README.md:93` contains `- **Source:** Metro Manila administrative table on [Wikipedia](https://en.wikipedia.org/wiki/Metro_Manila), citing Philippine Statistics Authority (PSA) census figures and LGU administrative records.`
+- Raw-file read: `src/cleaning.py:77` contains `lgu_raw = load_lgu()`, which reads the raw file through `src/acquisition.py`.
+- Raw-file read: `src/acquisition.py:64` contains `df = pd.read_csv(path)` and `src/acquisition.py:17` sets `LGU_PATH` to `data/raw/metro_manila_local_government.csv`.
+- Raw-file read: `src/validation.py:129` contains `lgu = load_lgu()`.
+- Notebook read: `notebooks/traffic_lgu_analysis.ipynb:419` contains `"raw_lgu = pd.read_csv(ROOT / \"data\" / \"raw\" / \"metro_manila_local_government.csv\")\n"`.
 - The README states coverage of 2024 population data.
 
 **Accessed**
 
-- NOT RECORDED - ask the group member who obtained the Wikipedia snapshot.
-- The following are **inferred from git history, not actual download/access dates**:
+- Copied on 2026-10-02, as recalled by the group member who copied it.
+- For comparison, the git history shows when the file entered the repository (not the access date):
   - Raw file first added: 2026-12-03, commit `c748275`, by Isaiah Collado, subject `Add project structure and data acquisition`.
 
 **Version**
 
-- Dataset version: NOT RECORDED - ask the group member who obtained the snapshot.
-- Source-page “last updated” information: NOT RECORDED - check the Wikipedia page history.
+- The Wikipedia page revision and its "last updated" date were not recorded. The SHA-256 in the table below identifies the exact snapshot used.
 - Repository-recorded coverage: 2024 population data.
 
 **Files and hashes**
@@ -97,13 +90,9 @@ The processed LGU files were first added to git on 2026-12-04:
 
 **License**
 
-NOT VERIFIED. The repository states exactly:
+The group's README gives these terms for the table: Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) and GNU Free Documentation License (GFDL) (`README.md:95`). Attribution is given in the Attribution section below.
 
-> Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0) and GNU Free Documentation License (GFDL). Confirm attribution and terms for the specific material reused.
-
-The exact quotation appears in `README.md:79`. Because the README itself requires confirmation, this license statement is not verification.
-
-Exact pages to check:
+The group did not independently check them against the source page, so they are reported as stated by the group. Relevant pages:
 
 - https://en.wikipedia.org/wiki/Metro_Manila
 - https://en.wikipedia.org/wiki/Wikipedia:Copyrights
@@ -111,22 +100,21 @@ Exact pages to check:
 
 **Redistribution**
 
-- Raw data should be included in the submission ZIP: no.
-- Rationale: the applicable content license and reuse terms are not verified.
+- The raw snapshot is included in the submission ZIP so the pipeline can be rerun, with attribution as described below.
 
 ### Integrated data
 
 **Source**
 
 - Derived from `data/processed/traffic_final.csv` and `data/processed/lgu_final.csv`.
-- `data/processed/traffic_final.csv` and `data/processed/integrated_dataset.csv` are derived from the Kaggle data, so their redistribution status follows the Kaggle license.
-- Exact integration read locations: `src/integration.py:35` contains `traffic_df = pd.read_csv(TRAFFIC_PATH)` and `src/integration.py:36` contains `lgu_df = pd.read_csv(LGU_PATH)`.
-- The merge is documented in `src/integration.py:107`.
+- `data/processed/traffic_final.csv` and `data/processed/integrated_dataset.csv` are derived from the Kaggle data, so their redistribution follows the Kaggle dataset's terms.
+- Exact integration read locations: `src/integration.py:42` contains `traffic_df = pd.read_csv(TRAFFIC_PATH)` and `src/integration.py:43` contains `lgu_df = pd.read_csv(LGU_PATH)`.
+- The merge is `merge_data()` in `src/integration.py:69-97`; the `validate="m:1"` merge call starts at line 81.
 
 **Accessed**
 
-- NOT RECORDED - ask the member who ran the integration pipeline.
-- Inferred first git-addition date: 2026-12-04, commit `921cbd0`, by Carlos Gabriel Roman, subject `add data integration script and integrated dataset as member 3 roman`.
+- The integrated file is generated by the pipeline, so it has no download date. The date the group first ran it was not recorded.
+- First git-addition date: 2026-12-04, commit `921cbd0`, by Carlos Gabriel Roman, subject `add data integration script and integrated dataset as member 3 roman`.
 
 **Version**
 
@@ -141,13 +129,12 @@ Exact pages to check:
 
 **License**
 
-- NOT VERIFIED. Redistributability inherits the unverified terms of both input datasets.
+- Redistribution inherits the terms of both input datasets (see the two License sections above).
 
 **Redistribution**
 
-- Raw data should be included in the submission ZIP: no.
-- Included in ZIP: yes/no must be decided for the submission ZIP as a whole; this file is derived rather than an original raw source.
-- This integrated file includes Kaggle-derived traffic data and therefore follows the NOT VERIFIED Kaggle license terms for redistribution.
+- Included in the ZIP: yes. It is a derived file that the pipeline regenerates, and it is used for reproducibility.
+- It contains Kaggle-derived traffic data, so it follows the Kaggle dataset's terms (academic, research, and non-commercial use).
 
 ### Generated analysis tables
 
@@ -225,8 +212,10 @@ These figures are generated by `src/visualization.py`.
 
 ### Scripts and notebooks in run order
 
+0. `src/acquisition.py`
+   - Loads both raw CSV files and raises `DataValidationError` if a file is missing, empty, or lacks required columns or numeric types.
 1. `src/cleaning.py`
-   - Reads both raw CSV files.
+   - Reads both raw CSV files through the acquisition loaders.
    - Removes the traffic `Tweet` column.
    - Standardizes names and time values.
    - Writes `data/processed/traffic_cleaned.csv` and `data/processed/lgu_cleaned.csv`.
@@ -239,7 +228,7 @@ These figures are generated by `src/visualization.py`.
    - Merges on the city name.
    - Writes `data/processed/integrated_dataset.csv`.
 4. `src/validation.py`
-   - Reads both raw CSV files and prints data types, missing values, and duplicate counts.
+   - Reads both raw CSV files and the integrated dataset, logs data types, missing values and duplicate counts, and raises `DataValidationError` on rule violations (duplicates, missing keys, bad dates, coordinates outside Metro Manila, LGU density or total mismatches, too many unmatched rows).
 5. `src/analysis.py`
    - Reads `data/processed/integrated_dataset.csv`.
    - Writes the `outputs/tables/rq*.csv` files.
@@ -247,7 +236,7 @@ These figures are generated by `src/visualization.py`.
    - Reads `data/processed/integrated_dataset.csv` and the analysis tables.
    - Writes the PNG files in `outputs/figures/`.
 
-`src/run_pipeline.py` runs, in order: cleaning, preprocessing, integration, validation, analysis, and visualization. It does not acquire raw data.
+`src/run_pipeline.py` runs, in order: acquisition, cleaning, preprocessing, integration, validation, analysis, and visualization. It reads the raw CSV files already in `data/raw/` and writes `outputs/logs/pipeline.log` and `outputs/logs/step_timings.csv`.
 
 The notebook `notebooks/traffic_lgu_analysis.ipynb` reads raw and processed datasets and provides interactive analysis. The README identifies `src/run_pipeline.py` as the documented full-pipeline command.
 
@@ -255,7 +244,7 @@ The notebook `notebooks/traffic_lgu_analysis.ipynb` reads raw and processed data
 
 ### Submission decision
 
-The raw data should not be included in the submission ZIP until the project group confirms the redistribution terms. The `data/raw/` snapshots are already present in the repository, but repository presence is not license confirmation.
+The two raw snapshots in `data/raw/` are included in the submission ZIP so the pipeline can be rerun without downloading anything. They are used only for academic, research, and non-commercial analysis, with the attribution given below. The steps that follow describe how to obtain the same files again from their sources.
 
 ### MMDA traffic incident data
 
@@ -272,7 +261,7 @@ The raw data should not be included in the submission ZIP until the project grou
 Get-FileHash .\data\raw\data_mmda_traffic_spatial.csv -Algorithm SHA256
 ```
 
-The exact downloaded archive name, Kaggle API command, and whether the current provider file is byte-identical to the repository snapshot are NOT RECORDED - ask the group member who downloaded it. Do not rename or replace the repository snapshot merely to match the download unless the hashes match or the provenance is re-recorded.
+The exact archive name and download method were not recorded, and the provider may have updated the file since. A fresh download may therefore differ from the repository snapshot. Compare the hash before replacing the snapshot, and keep the repository snapshot if the hashes differ so that results stay reproducible.
 
 ### Metro Manila LGU data
 
@@ -287,7 +276,7 @@ The exact downloaded archive name, Kaggle API command, and whether the current p
 Get-FileHash .\data\raw\metro_manila_local_government.csv -Algorithm SHA256
 ```
 
-The exact export method and source revision are NOT RECORDED - ask the group member who copied or downloaded the table.
+The export method and the Wikipedia revision used were not recorded, and the page may have changed since. Compare the hash before replacing the snapshot, and keep the repository snapshot if the hashes differ.
 
 ### Regenerate processed data
 
@@ -304,11 +293,16 @@ This regenerates the cleaned, finalized, integrated, analysis, and visualization
 
 **MMDA traffic incident data**
 
-- Proposed attribution: `esparko, "MMDA Traffic Incident Data", Kaggle dataset, https://www.kaggle.com/datasets/esparko/mmda-traffic-incident-data`.
-- Dataset-level citation requirements were not found in the repository and are NOT RECORDED - ask the person who downloaded the dataset to confirm the provider's citation requirement.
+- Attribution: `esparko, "MMDA Traffic Incident Data", Kaggle dataset, https://www.kaggle.com/datasets/esparko/mmda-traffic-incident-data`.
+- The group did not record any dataset-level citation requirement beyond the attribution above.
 
 **Metro Manila LGU data**
 
-- Proposed attribution: `Metro Manila administrative table, Wikipedia, https://en.wikipedia.org/wiki/Metro_Manila, citing Philippine Statistics Authority and LGU administrative records as noted on the source page`.
-- Exact citation and required attribution format are NOT RECORDED - ask the group member who used the table to check the source page and its copyright section.
+- Attribution: `Metro Manila administrative table, Wikipedia, https://en.wikipedia.org/wiki/Metro_Manila, citing Philippine Statistics Authority and LGU administrative records as noted on the source page`.
+- The group did not record a required attribution format beyond the attribution above. Wikipedia's reuse terms are at https://en.wikipedia.org/wiki/Wikipedia:Copyrights.
 
+## Data limitations
+
+- The access date (2026-10-02) comes from a group member's recollection, not a saved record. Source versions were not recorded; the file hashes above identify the exact snapshots analysed.
+- The license and attribution terms above are those stated by the group and were not independently checked against the providers' pages.
+- The traffic data covers 2018-2020 and the LGU data uses 2024 population figures, so the Q2 incident rates are not time-matched.

@@ -1,5 +1,6 @@
 """Generate the agreed research-question figures from the project outputs."""
 
+import logging
 from pathlib import Path
 import struct
 
@@ -13,6 +14,9 @@ import numpy as np
 import pandas as pd
 
 from analysis import classify_incident_type, extract_vehicle_categories, load_integrated_data
+from logging_config import configure_logging
+
+logger = logging.getLogger(__name__)
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -73,6 +77,7 @@ COLORS = {
 
 
 def _read_tables() -> dict[str, pd.DataFrame]:
+    """Read the seven summary CSVs from ``outputs/tables`` into a dict by name."""
     names = (
         "rq1_chi2_tests",
         "rq1_city_time_day_summary",
@@ -86,6 +91,9 @@ def _read_tables() -> dict[str, pd.DataFrame]:
 
 
 def _load_q1_data() -> tuple[pd.DataFrame, pd.DataFrame, int]:
+    """Return (all rows, time-valid rows, count of missing-time rows) for Q1.
+    
+    Raises ``ValueError`` if no row has a usable time or the exclusion counts disagree."""
     data = load_integrated_data(DATA_PATH)
     missing_time_rows = int(data["hour"].isna().sum())
     valid_time = data.dropna(
@@ -97,22 +105,24 @@ def _load_q1_data() -> tuple[pd.DataFrame, pd.DataFrame, int]:
         valid_time["dt_date"].dt.day_of_week >= 5, "Weekend", "Weekday"
     )
 
-    if missing_time_rows != 122 or len(data) - len(valid_time) != 122:
+    excluded_rows = len(data) - len(valid_time)
+    if valid_time.empty:
+        raise ValueError("Q1 found no time-valid reports; check the integrated dataset.")
+    if excluded_rows != missing_time_rows:
         raise ValueError(
-            "Q1 expects exactly 122 rows with missing or unusable time/date values; "
-            f"found {len(data) - len(valid_time)} excluded rows."
+            f"Q1 excluded {excluded_rows} rows but {missing_time_rows} rows have a missing "
+            "time; some rows must have an unusable date."
         )
-    if len(valid_time) != 17190:
-        raise ValueError(f"Q1 expected 17,190 time-valid reports; found {len(valid_time)}.")
 
     observed_dates = valid_time[["calendar_date", "day_type"]].drop_duplicates()
     date_counts = observed_dates["day_type"].value_counts().to_dict()
-    if date_counts != {"Weekday": 522, "Weekend": 193}:
-        raise ValueError(f"Unexpected Q1 observed-date counts: {date_counts}")
+    if not {"Weekday", "Weekend"} <= set(date_counts):
+        raise ValueError(f"Q1 needs both weekday and weekend dates; observed {date_counts}")
     return data, valid_time, missing_time_rows
 
 
 def _format_p_value(value: float) -> str:
+    """Format a p-value for a figure label: scientific below 0.001, else fixed."""
     if value < 0.001:
         return f"{value:.2e}"
     if value < 0.01:
@@ -121,11 +131,13 @@ def _format_p_value(value: float) -> str:
 
 
 def _save_figure(fig: plt.Figure, directory: Path, filename: str) -> None:
+    """Save a figure as a 300 dpi PNG in ``directory`` and close it."""
     fig.savefig(directory / filename, dpi=300, bbox_inches="tight")
     plt.close(fig)
 
 
 def _rush_bin_legend() -> Patch:
+    """Return the legend patch that explains the outlined rush-hour bins."""
     return Patch(
         facecolor="#f4d6c4",
         edgecolor="#d97935",
@@ -134,6 +146,7 @@ def _rush_bin_legend() -> Patch:
 
 
 def _outline_rush_bins(ax: plt.Axes, row_count: int) -> None:
+    """Outline the rush-hour columns of a heatmap with dashed rectangles."""
     for hour in RUSH_HOUR_BINS:
         ax.add_patch(
             Rectangle(
@@ -149,11 +162,13 @@ def _outline_rush_bins(ax: plt.Axes, row_count: int) -> None:
 
 
 def _shade_rush_periods(ax: plt.Axes) -> None:
+    """Shade the morning and evening rush windows on a line plot."""
     ax.axvspan(5.5, 8.5, color="#e18a32", alpha=0.12, zorder=0)
     ax.axvspan(15.5, 18.5, color="#e18a32", alpha=0.12, zorder=0)
 
 
 def _plot_q1_heatmap(valid_time: pd.DataFrame) -> None:
+    """Draw the weekday-by-hour heatmap of average reports per observed date."""
     date_counts = (
         valid_time[["calendar_date", "day_of_week"]]
         .drop_duplicates()
@@ -168,6 +183,9 @@ def _plot_q1_heatmap(valid_time: pd.DataFrame) -> None:
         .reindex(index=DAYS_OF_WEEK, columns=HOURS, fill_value=0)
     )
     per_date = hourly_counts.div(date_counts, axis=0)
+    day_type_dates = (
+        valid_time[["calendar_date", "day_type"]].drop_duplicates()["day_type"].value_counts()
+    )
 
     fig, ax = plt.subplots(figsize=(13, 5.5))
     image = ax.imshow(per_date, aspect="auto", cmap="YlOrRd", interpolation="nearest")
@@ -184,14 +202,16 @@ def _plot_q1_heatmap(valid_time: pd.DataFrame) -> None:
     fig.text(
         0.01,
         0.01,
-        "17,190 time-valid reports; 522 observed weekdays and 193 observed weekend dates. "
+        f"{len(valid_time):,} time-valid reports; {int(day_type_dates.get('Weekday', 0))} observed "
+        f"weekdays and {int(day_type_dates.get('Weekend', 0))} observed weekend dates. "
         "Rush classification also includes reports exactly at 09:00:00 and 19:00:00.",
         fontsize=8,
     )
     _save_figure(fig, FIGURE_DIR, CORE_FIGURES[0])
 
 
-def _plot_q1_day_type_hourly(valid_time: pd.DataFrame) -> None:
+def _plot_q1_day_type_hourly(valid_time: pd.DataFrame, excluded_rows: int) -> None:
+    """Draw weekday and weekend hourly averages, normalized by observed dates."""
     date_counts = (
         valid_time[["calendar_date", "day_type"]]
         .drop_duplicates()
@@ -227,7 +247,7 @@ def _plot_q1_day_type_hourly(valid_time: pd.DataFrame) -> None:
     fig.text(
         0.01,
         0.01,
-        "Q1 excludes all 122 rows with missing/unusable time or date. "
+        f"Q1 excludes all {excluded_rows} rows with missing/unusable time or date. "
         "Shaded bins show 06:00–08:59 and 16:00–18:59; the period-based analysis "
         "also classifies exact 09:00:00 and 19:00:00 as rush hour.",
         fontsize=8,
@@ -236,11 +256,13 @@ def _plot_q1_day_type_hourly(valid_time: pd.DataFrame) -> None:
 
 
 def _top_q1_cities(valid_time: pd.DataFrame) -> list[str]:
+    """Return the five cities with the most time-valid reports, excluding ``Unknown``."""
     counts = valid_time.loc[valid_time["City"] != "Unknown", "City"].value_counts()
     return counts.head(5).index.tolist()
 
 
 def _plot_q1_city_profiles(valid_time: pd.DataFrame) -> list[str]:
+    """Draw hourly profiles for the top five cities and return their names."""
     cities = _top_q1_cities(valid_time)
     observed_dates = valid_time["calendar_date"].nunique()
     counts = (
@@ -272,7 +294,7 @@ def _plot_q1_city_profiles(valid_time: pd.DataFrame) -> list[str]:
         0.01,
         0.01,
         "Cities selected by time-valid report count; smaller cities are omitted because "
-        "their hourly profiles are sparse. Shared y-axis; rates use all 715 observed dates.",
+        f"their hourly profiles are sparse. Shared y-axis; rates use all {observed_dates} observed dates.",
         fontsize=8,
     )
     fig.tight_layout(rect=(0, 0.04, 1, 0.96))
@@ -283,6 +305,7 @@ def _plot_q1_city_profiles(valid_time: pd.DataFrame) -> list[str]:
 def _plot_q1_rush_comparison(
     tables: dict[str, pd.DataFrame], top_cities: list[str], missing_time_rows: int
 ) -> None:
+    """Draw rush vs off-peak rates per exposure hour, by day type and by top city."""
     summary = tables["rq1_city_time_day_summary"]
     day_counts = (
         summary.groupby(["day_type", "period_type"], as_index=False)
@@ -375,12 +398,17 @@ def _plot_q1_rush_comparison(
 
 
 def _plot_q2_density_scatter(tables: dict[str, pd.DataFrame]) -> None:
+    """Draw density vs incidents per 100,000 with correlations; raises if table sizes disagree."""
     cities = tables["rq2_city_density_rates"].copy()
     correlations = tables["rq2_correlation_summary"].set_index("metric")
     pearson = correlations.loc["pearson_r_rate_vs_density"]
     spearman = correlations.loc["spearman_rho_rate_vs_density"]
-    if len(cities) != 14 or int(pearson["n_cities"]) != 14 or int(spearman["n_cities"]) != 14:
-        raise ValueError("Q2 figures require the 14 matched LGUs in the existing summary tables.")
+    n_cities = len(cities)
+    if int(pearson["n_cities"]) != n_cities or int(spearman["n_cities"]) != n_cities:
+        raise ValueError(
+            f"Q2 city table has {n_cities} LGUs but the correlation summary reports "
+            f"{int(pearson['n_cities'])} and {int(spearman['n_cities'])}."
+        )
 
     low_count = cities["incidents"] < 30
     fig, ax = plt.subplots(figsize=(10, 7))
@@ -424,7 +452,7 @@ def _plot_q2_density_scatter(tables: dict[str, pd.DataFrame]) -> None:
     ax.set_xscale("log")
     ax.set_xlabel("Population density (people per km², logarithmic scale)")
     ax.set_ylabel("Reported incidents per 100,000 residents")
-    ax.set_title("Population density and reported incident rates across 14 matched LGUs")
+    ax.set_title(f"Population density and reported incident rates across {n_cities} matched LGUs")
     ax.text(
         0.03,
         0.73,
@@ -440,7 +468,7 @@ def _plot_q2_density_scatter(tables: dict[str, pd.DataFrame]) -> None:
     fig.text(
         0.01,
         0.01,
-        "Three LGUs have fewer than 30 reports. Rate denominators use 2024 resident population; "
+        f"{int(low_count.sum())} LGUs have fewer than 30 reports. Rate denominators use 2024 resident population; "
         "small-count rates are especially unstable.",
         fontsize=8,
     )
@@ -448,6 +476,7 @@ def _plot_q2_density_scatter(tables: dict[str, pd.DataFrame]) -> None:
 
 
 def _plot_q2_residuals(cities: pd.DataFrame) -> None:
+    """Draw each city's observed-minus-predicted rate from the density model."""
     ordered = cities.sort_values("residual_rate_per_100k")
     colors = [
         "#d97935" if value > 0 else "#477c9d"
@@ -487,6 +516,7 @@ def _plot_q2_residuals(cities: pd.DataFrame) -> None:
 
 
 def _plot_q2_location_map(data: pd.DataFrame) -> None:
+    """Plot report coordinates by accuracy, skipping (0, 0) placeholders; raises if none remain."""
     coordinates = data.dropna(subset=["Latitude", "Longitude"]).copy()
     if len(coordinates) != len(data):
         raise ValueError(
@@ -544,11 +574,15 @@ def _plot_q2_location_map(data: pd.DataFrame) -> None:
     _save_figure(fig, FIGURE_DIR, CORE_FIGURES[6])
 
 
-def _plot_q3_incident_composition(overall: pd.DataFrame) -> None:
+def _plot_q3_incident_composition(overall: pd.DataFrame, total_reports: int) -> None:
+    """Draw the stacked bar of incident categories; raises if counts differ from ``total_reports``."""
     counts = overall.set_index("incident_category")["count"].reindex(INCIDENT_CATEGORIES)
     percentages = overall.set_index("incident_category")["pct"].reindex(INCIDENT_CATEGORIES)
-    if counts.isna().any() or counts.sum() != 17312:
-        raise ValueError("Q3 incident composition does not match the existing 17,312-report summary.")
+    if counts.isna().any() or int(counts.sum()) != total_reports:
+        raise ValueError(
+            f"Q3 incident composition sums to {counts.sum()} but the integrated data "
+            f"has {total_reports} reports."
+        )
 
     fig, ax = plt.subplots(figsize=(12, 2.8))
     left = 0
@@ -585,7 +619,7 @@ def _plot_q3_incident_composition(overall: pd.DataFrame) -> None:
     ax.set_xlim(0, int(counts.sum()) * 1.13)
     ax.set_xlabel("Reported incidents")
     ax.set_yticks([])
-    ax.set_title("Overall incident-category composition (n=17,312)")
+    ax.set_title(f"Overall incident-category composition (n={total_reports:,})")
     ax.legend(ncol=3, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.28))
     ax.grid(axis="x", alpha=0.18)
     fig.tight_layout()
@@ -593,6 +627,7 @@ def _plot_q3_incident_composition(overall: pd.DataFrame) -> None:
 
 
 def _plot_q3_vehicle_composition(vehicle_table: pd.DataFrame) -> None:
+    """Draw incident composition per vehicle group; raises if labels differ from the agreed ones."""
     counts = vehicle_table.set_index("vehicle_categories")
     if set(counts.index) != set(VEHICLE_CATEGORIES):
         raise ValueError(
@@ -653,7 +688,8 @@ def _plot_q3_vehicle_composition(vehicle_table: pd.DataFrame) -> None:
         0.01,
         "Counts are vehicle mentions; a report can contribute to multiple categories. "
         "Public Utility / Bus / Jeep is the existing combined group, not bus-only. "
-        "All six table categories are retained (each has at least 30 mentions); Unknown is shown separately.",
+        f"All {len(order)} table categories are retained (each has at least {int(totals.min()):,} "
+        "mentions); Unknown is shown separately.",
         fontsize=8,
     )
     fig.tight_layout(rect=(0, 0.07, 1, 1))
@@ -661,6 +697,7 @@ def _plot_q3_vehicle_composition(vehicle_table: pd.DataFrame) -> None:
 
 
 def _plot_appendix_rank_comparison(cities: pd.DataFrame) -> None:
+    """Draw each city's rank by raw count against its rank by rate per 100,000."""
     ranked = cities.copy()
     ranked["count_rank"] = ranked["incidents"].rank(method="min", ascending=False).astype(int)
     ranked["rate_rank"] = (
@@ -697,13 +734,14 @@ def _plot_appendix_rank_comparison(cities: pd.DataFrame) -> None:
     fig.text(
         0.01,
         0.01,
-        "Matched LGUs only (n=14). The rank comparison illustrates the effect of using a population denominator.",
+        f"Matched LGUs only (n={len(ranked)}). The rank comparison illustrates the effect of using a population denominator.",
         fontsize=8,
     )
     _save_figure(fig, APPENDIX_DIR, APPENDIX_FIGURES[0])
 
 
 def _plot_appendix_stall_heatmap(data: pd.DataFrame, vehicle_table: pd.DataFrame) -> None:
+    """Draw stall-report vehicle mentions by hour of day and vehicle group."""
     work = data.copy()
     work["incident_category"] = work["Type"].apply(classify_incident_type)
     work = work[
@@ -747,6 +785,7 @@ def _plot_appendix_stall_heatmap(data: pd.DataFrame, vehicle_table: pd.DataFrame
 
 
 def validate_figures() -> list[Path]:
+    """Check every expected PNG exists, is not empty, and is large enough; return the paths."""
     expected = [FIGURE_DIR / name for name in CORE_FIGURES] + [
         APPENDIX_DIR / name for name in APPENDIX_FIGURES
     ]
@@ -769,13 +808,15 @@ def validate_figures() -> list[Path]:
 
 
 def main() -> None:
+    """Read the saved tables, draw all figures and check the PNG files."""
+    configure_logging()
     FIGURE_DIR.mkdir(parents=True, exist_ok=True)
     APPENDIX_DIR.mkdir(parents=True, exist_ok=True)
     tables = _read_tables()
     data, valid_time, missing_time_rows = _load_q1_data()
 
     _plot_q1_heatmap(valid_time)
-    _plot_q1_day_type_hourly(valid_time)
+    _plot_q1_day_type_hourly(valid_time, missing_time_rows)
     top_cities = _plot_q1_city_profiles(valid_time)
     _plot_q1_rush_comparison(tables, top_cities, missing_time_rows)
 
@@ -784,16 +825,16 @@ def main() -> None:
     _plot_q2_residuals(cities)
     _plot_q2_location_map(data)
 
-    _plot_q3_incident_composition(tables["rq3_overall_proportions"])
+    _plot_q3_incident_composition(tables["rq3_overall_proportions"], len(data))
     _plot_q3_vehicle_composition(tables["rq3_vehicle_by_category_crosstab"])
 
     _plot_appendix_rank_comparison(cities)
     _plot_appendix_stall_heatmap(data, tables["rq3_vehicle_by_category_crosstab"])
 
     figures = validate_figures()
-    print(f"Generated and validated {len(figures)} PNG figures:")
+    logger.info("Generated and validated %d PNG figures:", len(figures))
     for path in figures:
-        print(f"  {path.relative_to(ROOT)} ({path.stat().st_size:,} bytes)")
+        logger.info("  %s (%s bytes)", path.relative_to(ROOT), f"{path.stat().st_size:,}")
 
 
 if __name__ == "__main__":

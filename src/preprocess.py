@@ -1,8 +1,18 @@
+"""Preprocessing step: finalize city, time and categorical columns and save
+the ``*_final.csv`` files used by integration."""
+
+import logging
 from pathlib import Path
+
 import pandas as pd
+
+from logging_config import configure_logging
+
+logger = logging.getLogger(__name__)
 
 
 def clean_city_series(series: pd.Series) -> pd.Series:
+    """Strip a text column and collapse repeated spaces; missing values stay missing."""
     cleaned = (
         series.astype("string")
         .str.strip()
@@ -12,6 +22,12 @@ def clean_city_series(series: pd.Series) -> pd.Series:
 
 
 def clean_time_series(series: pd.Series) -> pd.Series:
+    """Parse time strings to ``datetime.time``, fixing known typos first.
+
+    Applies explicit fixes (e.g. ``"12:04 PA"``), drops a stray AM/PM from
+    24-hour strings (``"22:55 PM"``), then parses. Strings that still cannot be
+    read become missing values instead of raising.
+    """
     # Normalize obvious spacing/typo variants carefully
     s = (
         series.astype("string")
@@ -25,7 +41,7 @@ def clean_time_series(series: pd.Series) -> pd.Series:
         "7:21M": "7:21 AM",
         "7:57M": "7:57 AM",
         "8:26M": "8:26 AM",
-        "12:04 PA": "12:04 PM",  # Confirm against raw records if needed
+        "12:04 PA": "12:04 PM",  # truncated tweet text "as of 12:04 PA…"; assumed PM (12:04 is just after noon)
     }
     s = s.replace(explicit_fixes)
 
@@ -41,6 +57,8 @@ def clean_time_series(series: pd.Series) -> pd.Series:
 
 
 def main() -> None:
+    """Load the cleaned files, apply the final cleaning rules and save them."""
+    configure_logging()
     traffic_path = Path("data/processed/traffic_cleaned.csv")
     lgu_path = Path("data/processed/lgu_cleaned.csv")
 
@@ -112,9 +130,9 @@ def main() -> None:
     traffic_df.to_csv("data/processed/traffic_final.csv", index=False)
     lgu_df.to_csv("data/processed/lgu_final.csv", index=False)
 
-    print("Saved data/processed/traffic_final.csv:", traffic_df.shape)
-    print("Saved data/processed/lgu_final.csv:", lgu_df.shape)
-    print("Remaining failed times:", traffic_df["Time"].isna().sum())
+    logger.info("Saved data/processed/traffic_final.csv: %s", traffic_df.shape)
+    logger.info("Saved data/processed/lgu_final.csv: %s", lgu_df.shape)
+    logger.info("Rows with missing or unparsed time: %d", traffic_df["Time"].isna().sum())
 
 
 if __name__ == "__main__":

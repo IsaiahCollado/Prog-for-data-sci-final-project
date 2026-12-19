@@ -28,7 +28,7 @@ This project analyzes MMDA traffic incident alerts alongside Metro Manila LGU de
 
 Repository: <https://github.com/IsaiahCollado/Prog-for-data-sci-final-project>
 
-Final commit: 65e07587c2128f5bf1f1cb0767181ef8e874834c
+Final commit: 78f41a7b2618366dd7c9e864d47657f512b2d578
 
 The submitted ZIP is a snapshot of that repository at the final commit.
 

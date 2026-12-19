@@ -1,127 +1,122 @@
+from pathlib import Path
 import pandas as pd
 
-# Load datasets
-traffic_df = pd.read_csv("data/raw/data_mmda_traffic_spatial.csv")
-lgu_df = pd.read_csv("data/raw/metro_manila_local_government.csv")
+TRAFFIC_REQUIRED_COLUMNS = {"Date", "Time", "City"}
+LGU_REQUIRED_COLUMNS = {"City or municipality"}
 
-
-# Remove unnecessary Tweet column
-traffic_df = traffic_df.drop(columns=["Tweet"])
-
-
-# Standardize city names
-traffic_df["City"] = traffic_df["City"].str.strip().str.title()
-
-lgu_df["City or municipality"] = (
-    lgu_df["City or municipality"].str.strip().str.title()
-)
-
-
-# Correct inconsistent traffic city names
-traffic_city_mapping = {
+TRAFFIC_CITY_MAPPING = {
     "Kalookan City": "Caloocan",
     "Makati City": "Makati",
     "Pasay City": "Pasay",
     "Pasig City": "Pasig",
     "Paraã±Aque": "Parañaque",
-    "Parañaque": "Parañaque"
+    "Parañaque": "Parañaque",
 }
 
-traffic_df["City"] = traffic_df["City"].replace(traffic_city_mapping)
-
-
-# Correct inconsistent LGU city names
-lgu_city_mapping = {
-    "† Manila": "Manila"
-}
-
-lgu_df["City or municipality"] = (
-    lgu_df["City or municipality"].replace(lgu_city_mapping)
-)
-
-
-# Remove the aggregate Total row
-lgu_df = lgu_df[
-    lgu_df["City or municipality"] != "Total"
-].copy()
-
-
-# Convert Date column into datetime format
-traffic_df["Date"] = pd.to_datetime(
-    traffic_df["Date"], errors="coerce"
-)
-
-# Correct obvious formatting errors in Time column
-time_corrections = {
+TIME_CORRECTIONS = {
     "6:58 AM M": "6:58 AM",
     "7:50 AM M": "7:50 AM",
     "9:18 AM M": "9:18 AM",
-    "1:15 PM M": "1:15 PM"
+    "1:15 PM M": "1:15 PM",
 }
 
-traffic_df["Time"] = traffic_df["Time"].replace(time_corrections)
 
-# Save original time values for checking
-original_time = traffic_df["Time"].copy()
-
-
-# Convert Time column into time format
-traffic_df["Time"] = pd.to_datetime(
-    traffic_df["Time"].astype("string").str.strip(),
-    format="mixed",
-    errors="coerce"
-).dt.time
+def _validate_dataframe(df: pd.DataFrame, required_columns: set[str], name: str) -> None:
+    """Validate that input is a non-empty DataFrame with required columns."""
+    if not isinstance(df, pd.DataFrame):
+        raise TypeError(f"{name} must be a pandas DataFrame.")
+    if df.empty:
+        raise ValueError(f"{name} is empty.")
+    missing = sorted(required_columns - set(df.columns))
+    if missing:
+        raise KeyError(f"{name} is missing required columns: {', '.join(missing)}")
 
 
-# Inspect values that could not be converted
-failed_times = original_time[
-    original_time.notna() & traffic_df["Time"].isna()
-]
+def standardize_city_names(
+    series: pd.Series,
+    mapping: dict[str, str] | None = None,
+    fill_blank_with: str | None = None,
+) -> pd.Series:
+    """Normalize whitespace, title-case, apply mappings, and optionally fill blanks."""
+    if not isinstance(series, pd.Series):
+        raise TypeError("City column must be a pandas Series.")
 
-print("\nREMAINING FAILED TIME VALUES")
-print(failed_times.value_counts().head(30))
+    cleaned = (
+        series.astype("string")
+        .str.strip()
+        .str.replace(r"\s+", " ", regex=True)
+    )
+    cleaned = cleaned.replace("", pd.NA)
+    cleaned = cleaned.str.title()
 
-# Create processed data folder if it doesn't exist
-from pathlib import Path
+    if mapping:
+        cleaned = cleaned.replace(mapping)
 
-Path("data/processed").mkdir(parents=True, exist_ok=True)
+    if fill_blank_with is not None:
+        cleaned = cleaned.fillna(fill_blank_with)
 
-
-# Save cleaned datasets
-traffic_df.to_csv(
-    "data/processed/traffic_cleaned.csv",
-    index=False
-)
-
-lgu_df.to_csv(
-    "data/processed/lgu_cleaned.csv",
-    index=False
-)
-
-print("\nCLEANED DATASETS SAVED SUCCESSFULLY")
-
-# Verify standardized city names
-print("\nSTANDARDIZED TRAFFIC CITIES")
-print(sorted(traffic_df["City"].dropna().unique()))
-
-print("\nSTANDARDIZED LGU CITIES")
-print(sorted(lgu_df["City or municipality"].dropna().unique()))
+    return cleaned
 
 
-# Display cleaned dataset information
-print("\nCLEANED TRAFFIC DATASET")
-print(traffic_df.shape)
+def parse_time_series(series: pd.Series) -> pd.Series:
+    """Fix known AM/PM typos and parse values into datetime.time objects."""
+    if not isinstance(series, pd.Series):
+        raise TypeError("Time column must be a pandas Series.")
 
-print("\nCLEANED LGU DATASET")
-print(lgu_df.shape)
+    corrected = series.replace(TIME_CORRECTIONS)
+    normalized = (
+        corrected.astype("string")
+        .str.strip()
+        .str.replace(r"\s+", " ", regex=True)
+    )
+    return pd.to_datetime(normalized, format="mixed", errors="coerce").dt.time
 
-print("\nTRAFFIC DATASET COLUMNS")
-print(traffic_df.columns.tolist())
+
+def clean_traffic_data(traffic_df: pd.DataFrame) -> pd.DataFrame:
+    """Clean raw MMDA traffic records and standardize key columns."""
+    _validate_dataframe(traffic_df, TRAFFIC_REQUIRED_COLUMNS, "traffic_df")
+
+    df = traffic_df.copy()
+    if "Tweet" in df.columns:
+        df = df.drop(columns=["Tweet"])
+
+    df["City"] = standardize_city_names(df["City"], mapping=TRAFFIC_CITY_MAPPING)
+    df["Date"] = pd.to_datetime(df["Date"], errors="coerce")
+    df["Time"] = parse_time_series(df["Time"])
+    return df
 
 
-# Check missing values after cleaning
-print("\nTRAFFIC MISSING VALUES AFTER CLEANING")
-print(traffic_df.isnull().sum())
+def clean_lgu_data(lgu_df: pd.DataFrame) -> pd.DataFrame:
+    """Clean raw Metro Manila LGU data and remove aggregate Total rows."""
+    _validate_dataframe(lgu_df, LGU_REQUIRED_COLUMNS, "lgu_df")
 
-print("\nLGU MISSING VALUES AFTER CLEANING")
-print(lgu_df.isnull().sum())
+    df = lgu_df.copy()
+    df["City or municipality"] = standardize_city_names(
+        df["City or municipality"],
+        mapping={"† Manila": "Manila"},
+    )
+    df = df[df["City or municipality"].notna() & (df["City or municipality"] != "Total")].copy()
+    return df
+
+
+def main() -> None:
+    """Load raw CSVs, clean them, and write processed outputs."""
+    traffic_raw = pd.read_csv("data/raw/data_mmda_traffic_spatial.csv")
+    lgu_raw = pd.read_csv("data/raw/metro_manila_local_government.csv")
+
+    traffic_cleaned = clean_traffic_data(traffic_raw)
+    lgu_cleaned = clean_lgu_data(lgu_raw)
+
+    output_dir = Path("data/processed")
+    output_dir.mkdir(parents=True, exist_ok=True)
+
+    traffic_cleaned.to_csv(output_dir / "traffic_cleaned.csv", index=False)
+    lgu_cleaned.to_csv(output_dir / "lgu_cleaned.csv", index=False)
+
+    print("CLEANED DATASETS SAVED SUCCESSFULLY")
+    print("Traffic shape:", traffic_cleaned.shape)
+    print("LGU shape:", lgu_cleaned.shape)
+
+
+if __name__ == "__main__":
+    main()
